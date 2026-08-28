@@ -536,7 +536,12 @@
 
   document.getElementById("undoBtn").addEventListener("click", () => {
     if (won || ladder.length <= 1) return;
+    const idx = ladder.length - 1;
     ladder.pop();
+    if (hintedIndices.has(idx)) {
+      hintedIndices.delete(idx);
+      hints -= 1;
+    }
     render();
   });
 
