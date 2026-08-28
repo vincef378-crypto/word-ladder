@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Word Ladder</title>
+<style>
+  :root {
+    --bg: #f4f2ec;
+    --card: #ffffff;
+    --ink: #24272b;
+    --muted: #767b83;
+    --accent: #3d5a80;
+    --accent-light: #cbd9e8;
+    --good: #4a9d6a;
+    --bad: #c85a5a;
+    --tile-border: #d8d5cc;
+    --shadow: rgba(20, 20, 20, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1d21;
+      --card: #24272c;
+      --ink: #eceef0;
+      --muted: #9aa0a8;
+      --accent: #7ea8d8;
+      --accent-light: #33445a;
+      --good: #5cbb82;
+      --bad: #e07070;
+      --tile-border: #3a3d43;
+      --shadow: rgba(0, 0, 0, 0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 60px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 1.9rem;
+    letter-spacing: -0.02em;
+  }
+  .sub { color: var(--muted); font-size: 0.9rem; }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    box-shadow: 0 6px 24px var(--shadow);
+    padding: 20px;
+    margin-top: 18px;
+  }
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .meta-row b { color: var(--ink); }
+  .ladder {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .rung {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    animation: rise 0.28s ease;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .tile {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--tile-border);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    background: var(--bg);
+  }
+  .tile.changed { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+  .tile.target { border-color: var(--good); }
+  .tile.hinted { border-style: dashed; opacity: 0.85; }
+  .rung.start .tile { border-color: var(--accent); }
+  .rung.win .tile { border-color: var(--good); background: color-mix(in srgb, var(--good) 18%, var(--card)); }
+  .target-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0 14px;
+    opacity: 0.55;
+  }
+  .target-row .tile { border-style: dashed; }
+  .input-row { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--tile-border);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 1rem;
+    text-transform: lowercase;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="text"].shake { animation: shake 0.32s; border-color: var(--bad); }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 2px solid var(--tile-border);
+    padding: 10px 14px;
+  }
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .msg { min-height: 20px; font-size: 0.85rem; margin-top: 8px; text-align: center; color: var(--bad); }
+  .win-banner {
+    text-align: center;
+    background: color-mix(in srgb, var(--good) 15%, var(--card));
+    border: 2px solid var(--good);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    animation: pop 0.35s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .win-banner h2 { margin: 0 0 4px; font-size: 1.1rem; color: var(--good); }
+  .win-banner p { margin: 2px 0; font-size: 0.9rem; color: var(--muted); }
+  .stats-row { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-size: 0.8rem; }
+  .stats-row div { text-align: center; }
+  .stats-row b { display: block; font-size: 1.2rem; color: var(--ink); }
+  footer { text-align: center; margin-top: 18px; font-size: 0.78rem; color: var(--muted); }
+  .confetti {
+    position: fixed;
+    top: -10px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    pointer-events: none;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); opacity: 0.9; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🪜 Word Ladder</h1>
+    <div class="sub" id="dateLabel"></div>
+  </header>
+
+  <div class="card">
+    <div class="meta-row">
+      <span>Moves: <b id="moveCount">0</b></span>
+      <span>Par: <b id="parCount">?</b></span>
+      <span>Hints: <b id="hintCount">0</b></span>
+    </div>
+
+    <div id="winBanner"></div>
+
+    <div class="ladder" id="ladder"></div>
+    <div class="target-row" id="targetRow"></div>
+
+    <div class="input-row">
+      <input type="text" id="guessInput" placeholder="type the next word…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button id="submitBtn">Enter</button>
+    </div>
+    <div class="msg" id="msg"></div>
+
+    <div class="actions">
+      <button class="secondary" id="undoBtn">Undo</button>
+      <button class="secondary" id="hintBtn">Hint</button>
+      <button class="secondary" id="giveUpBtn">Give up</button>
+      <button class="secondary" id="newBtn">New random puzzle</button>
+      <button class="secondary" id="shareBtn" style="display:none">Copy result</button>
+    </div>
+  </div>
+
+  <div class="card" id="statsCard">
+    <div class="stats-row">
+      <div><b id="statPlayed">0</b>played</div>
+      <div><b id="statWinPct">0%</b>win rate</div>
+      <div><b id="statStreak">0</b>streak</div>
+      <div><b id="statMax">0</b>best streak</div>
+    </div>
+  </div>
+
+  <footer>Change one letter at a time. Every step must be a real word.</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- dictionary ----------
+  const RAW_WORDS = `
+  able acid aged also area army away baby back ball band bank base bath bead beam bean bear beat been beer bell belt bend best bike bill bird bite blue boat body bold bolt bomb bond bone book boom boot born boss both bowl bulk bull burn bush busy cafe cake calf call calm came camp cane card care cart case cash cast cave cell chat chip city clay club coal coat code coin cold come cook cool cope copy cord core cork corn cost cove crew crop cure curl cute dame damp dare dark dart dash data date dawn dead deal dean dear debt deck deep deer dent desk dial dice diet dime dine dirt dish dive dock does dole doll dome done doom door dose dove down drag draw drip drop drug drum dual duck dude duke dull dump dune dusk dust duty each earl earn ease east easy echo edge edit else envy epic even ever evil exam exit face fact fade fail fair fake fall fame fang fare farm fast fate fear feat feed feel feet fell felt fern feud file fill film find fine fire firm fish fist five flag flat flee flew flex flip flow foam fold folk fond font food fool foot ford fore fork form fort foul four fowl free fret frog from fuel full fume fund funk fury fuse gain gale game gang gate gave gaze gear gene gift girl give glad glow glue goal goat gold golf gone good gown grab gray grew grey grid grim grin grip grow gulf gull gulp gust hair half hall halt hand hang hard harm hate have hawk haze head heal heap hear heat heel hell helm help herb herd here hero hide high hike hill hint hire hold hole holy home hood hoof hook hope horn hose host hour huge hull hunt hurl hurt hush hymn icon idea idle inch into iris iron item jade jazz jeep join joke jolt jury just keel keen keep kept kick kill kind king kiss kite knee knew knit know lace lack lady laid lair lake lamb lame lamp land lane lark last late lava lawn lazy lead leaf leak lean leap left lend lens lent less lick lied life lift like lily limb lime limp line link lion lisp list live load loaf loan lock loft logo lone long look loop lord lose loss lost loud love luck lump lung lure lust lynx made mail main make male mall malt many mare mark mask mass mast mate math maze meal mean meat meet melt memo mend menu mere mesh mild mile milk mill mind mine mint mist mode mold mole monk mood moon moor more moss most moth move much mule mute myth nail name navy near neat neck need nest news next nice nine node none noon norm nose note noun nude oath oats obey odor okay omit once only onto oval oven over pace pack pact page paid pail pain pair pale palm pane park part pass past path pave peak pear peel peer pest pick pier pike pile pill pine pink pint pipe pit plan play plot plow plug plum plus poem poet pole poll pond pony pool poor pope pore pork port pose post pour pray prep prey prod prom prop pull pulp pump punk pure push quit quiz race rack raft rage raid rail rain rake rank rare rate rave read real reap rear reel rent rest rice rich ride rift ring riot ripe rise risk rite road roam roar robe rock rode role roll roof room root rope rose rosy ruby rude rule rung runs rush rust sack safe sage said sail sake sale salt same sand sane save scan seal seat seed seek seem seen self sell send sent ship shoe shop shot show shut sick side sift sign silk sill sing sink site size skew skin skip skit slam slap sled slid slim slip slit slot slow slug slum slur smog snap snip snow snug soak soap sofa soft soil sold sole some song soon sore sort soul soup sour span spar spin spit spot spun spur star stay stem step stew stir stop stow stub stud stun such suit sung sunk sure swab swam swan swap swat sway swim swum tack tail take tale talk tall tame tank tape task teal team tear teen tell tend tent term test text than that thaw them then they thin this thud thus tide tidy tied tier tile till tilt time tiny tire toad told toll tomb tone took tool torn tote tour town trap tray tree trek trim trip trod true tuba tube tuck tuna tune turf turn twin type ugly undo unit upon urge used user vain vane vary vase vast veal veer vein verb very vest veto vibe view vine visa void volt vote wade wage wail wait wake walk wall wand want ward warm warn wary wash wasp wave wavy waxy weak wear weed week weep well went were west what when whim whip whiz whom wick wide wife wild will wilt wind wine wing wink wipe wire wise wish with wolf womb wood wool word wore work worm worn wove wrap yard yarn yawn year yell yoga yolk your zeal zero zest zinc zone zoom
+  `;
+
+  const WORDS = Array.from(new Set(
+    RAW_WORDS.split(/\s+/).map(w => w.trim().toLowerCase()).filter(w => w.length === 4 && /^[a-z]+$/.test(w))
+  ));
+
+  // ---------- graph ----------
+  function hamming1(a, b) {
+    let diff = 0, pos = -1;
+    for (let i = 0; i < 4; i++) {
+      if (a[i] !== b[i]) {
+        diff++;
+        pos = i;
+        if (diff > 1) return -1;
+      }
+    }
+    return diff === 1 ? pos : -1;
+  }
+
+  const adj = new Map(WORDS.map(w => [w, []]));
+  for (let i = 0; i < WORDS.length; i++) {
+    for (let j = i + 1; j < WORDS.length; j++) {
+      if (hamming1(WORDS[i], WORDS[j]) !== -1) {
+        adj.get(WORDS[i]).push(WORDS[j]);
+        adj.get(WORDS[j]).push(WORDS[i]);
+      }
+    }
+  }
+  const WORD_SET = new Set(WORDS);
+
+  function bfsDistances(start) {
+    const dist = new Map([[start, 0]]);
+    const q = [start];
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      for (const nb of adj.get(cur)) {
+        if (!dist.has(nb)) {
+          dist.set(nb, dist.get(cur) + 1);
+          q.push(nb);
+        }
+      }
+    }
+    return dist;
+  }
+
+  function shortestPath(start, target) {
+    if (start === target) return [start];
+    const prev = new Map([[start, null]]);
+    const q = [start];
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      if (cur === target) break;
+      for (const nb of adj.get(cur)) {
+        if (!prev.has(nb)) {
+          prev.set(nb, cur);
+          q.push(nb);
+        }
+      }
+    }
+    if (!prev.has(target)) return null;
+    const path = [];
+    let cur = target;
+    while (cur !== null) {
+      path.push(cur);
+      cur = prev.get(cur);
+    }
+    return path.reverse();
+  }
+
+  // ---------- rng ----------
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashStr(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+    return h;
+  }
+
+  const CANDIDATES = WORDS.filter(w => adj.get(w).length > 0);
+
+  function pickPuzzle(rng) {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const start = CANDIDATES[Math.floor(rng() * CANDIDATES.length)];
+      const dist = bfsDistances(start);
+      const options = [...dist.entries()].filter(([w, d]) => d >= 3 && d <= 6);
+      if (options.length) {
+        const [target] = options[Math.floor(rng() * options.length)];
+        return { start, target, par: dist.get(target) };
+      }
+    }
+    // fallback: any reachable pair
+    const start = CANDIDATES[Math.floor(rng() * CANDIDATES.length)];
+    const dist = bfsDistances(start);
+    const options = [...dist.entries()].filter(([w, d]) => d > 0);
+    const [target] = options[Math.floor(rng() * options.length)];
+    return { start, target, par: dist.get(target) };
+  }
+
+  // ---------- state ----------
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  let puzzle, ladder, hints, isDaily, won, gaveUp, hintedIndices;
+
+  function loadStats() {
+    try {
+      return JSON.parse(localStorage.getItem("wordladder-stats")) || { played: 0, won: 0, streak: 0, maxStreak: 0, lastWinDate: null };
+    } catch (e) { return { played: 0, won: 0, streak: 0, maxStreak: 0, lastWinDate: null }; }
+  }
+  function saveStats(s) { localStorage.setItem("wordladder-stats", JSON.stringify(s)); }
+
+  function startDaily() {
+    const key = todayKey();
+    const rng = mulberry32(hashStr(key));
+    puzzle = pickPuzzle(rng);
+    isDaily = true;
+    ladder = [puzzle.start];
+    hints = 0;
+    won = false;
+    gaveUp = false;
+    hintedIndices = new Set();
+
+    const saved = JSON.parse(localStorage.getItem("wordladder-progress-" + key) || "null");
+    if (saved) {
+      ladder = saved.ladder;
+      hints = saved.hints;
+      won = saved.won;
+      gaveUp = saved.gaveUp || false;
+      hintedIndices = new Set(saved.hintedIndices || []);
+    }
+    render();
+  }
+
+  function startRandom() {
+    const rng = Math.random;
+    puzzle = pickPuzzle(rng);
+    isDaily = false;
+    ladder = [puzzle.start];
+    hints = 0;
+    won = false;
+    gaveUp = false;
+    hintedIndices = new Set();
+    render();
+  }
+
+  function persist() {
+    if (!isDaily) return;
+    localStorage.setItem("wordladder-progress-" + todayKey(), JSON.stringify({ ladder, hints, won, gaveUp, hintedIndices: [...hintedIndices] }));
+  }
+
+  // ---------- DOM ----------
+  const ladderEl = document.getElementById("ladder");
+  const targetRowEl = document.getElementById("targetRow");
+  const input = document.getElementById("guessInput");
+  const msgEl = document.getElementById("msg");
+  const moveCountEl = document.getElementById("moveCount");
+  const parCountEl = document.getElementById("parCount");
+  const hintCountEl = document.getElementById("hintCount");
+  const winBannerEl = document.getElementById("winBanner");
+  const shareBtn = document.getElementById("shareBtn");
+  const dateLabel = document.getElementById("dateLabel");
+
+  function makeRow(word, opts) {
+    opts = opts || {};
+    const row = document.createElement("div");
+    row.className = "rung" + (opts.cls ? " " + opts.cls : "");
+    const prev = opts.prev;
+    for (let i = 0; i < word.length; i++) {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      if (opts.target) tile.classList.add("target");
+      if (opts.hinted) tile.classList.add("hinted");
+      if (prev && prev[i] !== word[i]) tile.classList.add("changed");
+      tile.textContent = word[i];
+      row.appendChild(tile);
+    }
+    return row;
+  }
+
+  function render() {
+    dateLabel.textContent = isDaily ? `Daily puzzle · ${todayKey()}` : "Random puzzle";
+    ladderEl.innerHTML = "";
+    for (let i = 0; i < ladder.length; i++) {
+      const isLast = i === ladder.length - 1;
+      const isStart = i === 0;
+      const hinted = hintedIndices.has(i);
+      const row = makeRow(ladder[i], {
+        prev: i > 0 ? ladder[i - 1] : null,
+        cls: (isStart ? "start " : "") + (isLast && won ? "win" : ""),
+        hinted: hinted,
+      });
+      ladderEl.appendChild(row);
+    }
+    targetRowEl.innerHTML = "";
+    if (!won) {
+      targetRowEl.appendChild(makeRow(puzzle.target, { target: true }));
+    }
+
+    moveCountEl.textContent = ladder.length - 1;
+    parCountEl.textContent = puzzle.par;
+    hintCountEl.textContent = hints;
+
+    shareBtn.style.display = won ? "inline-block" : "none";
+    input.disabled = won;
+    document.getElementById("submitBtn").disabled = won;
+
+    if (won) {
+      winBannerEl.innerHTML = `
+        <div class="win-banner">
+          <h2>${gaveUp ? "🏳️ Solved for you" : "🎉 Solved!"}</h2>
+          <p>${puzzle.start} → ${puzzle.target} in <b>${ladder.length - 1}</b> moves (par ${puzzle.par})${hints ? `, ${hints} hint${hints > 1 ? "s" : ""} used` : ""}</p>
+        </div>`;
+    } else {
+      winBannerEl.innerHTML = "";
+    }
+
+    renderStats();
+    persist();
+  }
+
+  function renderStats() {
+    const s = loadStats();
+    document.getElementById("statPlayed").textContent = s.played;
+    document.getElementById("statWinPct").textContent = s.played ? Math.round((100 * s.won) / s.played) + "%" : "0%";
+    document.getElementById("statStreak").textContent = s.streak;
+    document.getElementById("statMax").textContent = s.maxStreak;
+  }
+
+  function flash(text) {
+    msgEl.textContent = text;
+    input.classList.remove("shake");
+    void input.offsetWidth;
+    input.classList.add("shake");
+  }
+
+  function confettiBurst() {
+    const colors = ["#3d5a80", "#4a9d6a", "#e07070", "#f4c542", "#7ea8d8"];
+    for (let i = 0; i < 60; i++) {
+      const el = document.createElement("div");
+      el.className = "confetti";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDuration = (2 + Math.random() * 1.5) + "s";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3600);
+    }
+  }
+
+  function recordWin(alreadyRecorded) {
+    if (alreadyRecorded) return;
+    const s = loadStats();
+    s.played += 1;
+    s.won += 1;
+    const key = todayKey();
+    if (isDaily) {
+      if (s.lastWinDate) {
+        const prevDate = new Date(s.lastWinDate);
+        const diffDays = Math.round((new Date(key) - prevDate) / 86400000);
+        s.streak = diffDays === 1 ? s.streak + 1 : 1;
+      } else {
+        s.streak = 1;
+      }
+      s.lastWinDate = key;
+      s.maxStreak = Math.max(s.maxStreak, s.streak);
+    }
+    saveStats(s);
+  }
+
+  function submitGuess() {
+    if (won) return;
+    const guess = input.value.trim().toLowerCase();
+    input.value = "";
+    if (!guess) return;
+
+    const current = ladder[ladder.length - 1];
+    if (guess.length !== 4) return flash("Word must be 4 letters");
+    if (!WORD_SET.has(guess)) return flash(`"${guess}" isn't in the dictionary`);
+    if (hamming1(current, guess) === -1) return flash("Must change exactly one letter");
+    if (ladder.includes(guess)) return flash("Already used that word");
+
+    msgEl.textContent = "";
+    ladder.push(guess);
+    if (guess === puzzle.target) {
+      won = true;
+      recordWin(false);
+      confettiBurst();
+    }
+    render();
+  }
+
+  document.getElementById("submitBtn").addEventListener("click", submitGuess);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") submitGuess(); });
+
+  document.getElementById("undoBtn").addEventListener("click", () => {
+    if (won || ladder.length <= 1) return;
+    ladder.pop();
+    render();
+  });
+
+  document.getElementById("hintBtn").addEventListener("click", () => {
+    if (won) return;
+    const current = ladder[ladder.length - 1];
+    const path = shortestPath(current, puzzle.target);
+    if (!path || path.length < 2) return;
+    const next = path[1];
+    ladder.push(next);
+    hintedIndices.add(ladder.length - 1);
+    hints += 1;
+    if (next === puzzle.target) {
+      won = true;
+      recordWin(false);
+    }
+    render();
+  });
+
+  document.getElementById("giveUpBtn").addEventListener("click", () => {
+    if (won) return;
+    const current = ladder[ladder.length - 1];
+    const path = shortestPath(current, puzzle.target);
+    if (!path) return;
+    for (let i = 1; i < path.length; i++) ladder.push(path[i]);
+    won = true;
+    gaveUp = true;
+    render();
+  });
+
+  document.getElementById("newBtn").addEventListener("click", startRandom);
+
+  shareBtn.addEventListener("click", () => {
+    const text = `Word Ladder ${isDaily ? todayKey() : "(random)"}\n${puzzle.start.toUpperCase()} → ${puzzle.target.toUpperCase()}\nSolved in ${ladder.length - 1} moves (par ${puzzle.par})${hints ? ` · ${hints} hint(s)` : ""} 🪜`;
+    navigator.clipboard.writeText(text).then(() => {
+      shareBtn.textContent = "Copied!";
+      setTimeout(() => (shareBtn.textContent = "Copy result"), 1500);
+    }).catch(() => {});
+  });
+
+  try {
+    startDaily();
+    input.focus();
+  } catch (e) {
+    console.error("Word Ladder init failed:", e);
+  }
+})();
+</script>
+</body>
+</html>
